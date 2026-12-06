@@ -99,7 +99,7 @@ void TransactionModule::payOutFullBalance(Account& account) {
 void TransactionModule::deposit(Account& account) {
     String errorMessage;
     if (!checkAccountIsUsable(account, errorMessage)) {
-        std::cout << errorMessage << "\n";
+        Utility::printError(errorMessage);
         return;
     }
     double depositAmount = Utility::readPositiveAmount("Amount to deposit: ");
@@ -107,49 +107,49 @@ void TransactionModule::deposit(Account& account) {
     pushUndoRecord(account, TransactionType::Deposit, 0, depositAmount);
     bank.logAction("Deposited " + Utility::formatMoney(depositAmount) + " into account " +
                    String::fromInteger(account.accountNumber));
-    std::cout << "Deposit successful. New balance: " << Utility::formatMoney(account.balance) << "\n";
+    Utility::printSuccess("Deposit successful. New balance: " + Utility::formatMoney(account.balance));
 }
 
 void TransactionModule::withdraw(Account& account) {
     String errorMessage;
     if (!checkAccountIsUsable(account, errorMessage)) {
-        std::cout << errorMessage << "\n";
+        Utility::printError(errorMessage);
         return;
     }
     double withdrawalAmount = Utility::readPositiveAmount("Amount to withdraw: ");
     if (!debitAccount(account, withdrawalAmount, TransactionType::Withdrawal, 0, true, errorMessage)) {
-        std::cout << errorMessage << "\n";
+        Utility::printError(errorMessage);
         return;
     }
     pushUndoRecord(account, TransactionType::Withdrawal, 0, withdrawalAmount);
     bank.logAction("Withdrew " + Utility::formatMoney(withdrawalAmount) + " from account " +
                    String::fromInteger(account.accountNumber));
-    std::cout << "Withdrawal successful. New balance: " << Utility::formatMoney(account.balance) << "\n";
+    Utility::printSuccess("Withdrawal successful. New balance: " + Utility::formatMoney(account.balance));
 }
 
 void TransactionModule::transfer(Account& sourceAccount) {
     String errorMessage;
     if (!checkAccountIsUsable(sourceAccount, errorMessage)) {
-        std::cout << errorMessage << "\n";
+        Utility::printError(errorMessage);
         return;
     }
     int destinationNumber = Utility::readIntInRange("Destination account number: ", 1, 999999999);
     Account* destinationAccount = bank.findAccount(destinationNumber);
     if (destinationAccount == nullptr) {
-        std::cout << "Destination account was not found.\n";
+        Utility::printError("Destination account was not found.");
         return;
     }
     if (destinationAccount == &sourceAccount) {
-        std::cout << "You cannot transfer money to the same account.\n";
+        Utility::printError("You cannot transfer money to the same account.");
         return;
     }
     if (!checkAccountIsUsable(*destinationAccount, errorMessage)) {
-        std::cout << errorMessage << "\n";
+        Utility::printError(errorMessage);
         return;
     }
     double transferAmount = Utility::readPositiveAmount("Amount to transfer: ");
     if (!debitAccount(sourceAccount, transferAmount, TransactionType::TransferOut, destinationNumber, true, errorMessage)) {
-        std::cout << errorMessage << "\n";
+        Utility::printError(errorMessage);
         return;
     }
     creditAccount(*destinationAccount, transferAmount, TransactionType::TransferIn, sourceAccount.accountNumber);
@@ -157,23 +157,23 @@ void TransactionModule::transfer(Account& sourceAccount) {
     bank.transferGraph.addTransfer(sourceAccount.accountNumber, destinationNumber, transferAmount);
     bank.logAction("Transferred " + Utility::formatMoney(transferAmount) + " from account " +
                    String::fromInteger(sourceAccount.accountNumber) + " to account " + String::fromInteger(destinationNumber));
-    std::cout << "Transfer successful. New balance: " << Utility::formatMoney(sourceAccount.balance) << "\n";
+    Utility::printSuccess("Transfer successful. New balance: " + Utility::formatMoney(sourceAccount.balance));
 }
 
 void TransactionModule::undoLastTransaction() {
     Transaction lastRecord{};
     if (!bank.undoStack.peek(lastRecord)) {
-        std::cout << "There is no transaction to undo.\n";
+        Utility::printWarning("There is no transaction to undo.");
         return;
     }
     Account* mainAccount = bank.findAccount(lastRecord.accountNumber);
     if (mainAccount == nullptr || !mainAccount->isActive()) {
-        std::cout << "Cannot undo: the account is not active.\n";
+        Utility::printError("Cannot undo: the account is not active.");
         return;
     }
     if (lastRecord.type == TransactionType::Deposit) {
         if (mainAccount->balance < lastRecord.amount) {
-            std::cout << "Cannot undo: the deposited money has already been used.\n";
+            Utility::printError("Cannot undo: the deposited money has already been used.");
             return;
         }
         mainAccount->balance -= lastRecord.amount;
@@ -185,7 +185,7 @@ void TransactionModule::undoLastTransaction() {
     } else if (lastRecord.type == TransactionType::TransferOut) {
         Account* receivingAccount = bank.findAccount(lastRecord.relatedAccountNumber);
         if (receivingAccount == nullptr || !receivingAccount->isActive() || receivingAccount->balance < lastRecord.amount) {
-            std::cout << "Cannot undo: the receiving account cannot return the money.\n";
+            Utility::printError("Cannot undo: the receiving account cannot return the money.");
             return;
         }
         receivingAccount->balance -= lastRecord.amount;
@@ -195,14 +195,14 @@ void TransactionModule::undoLastTransaction() {
         restoreDailyAllowance(*mainAccount, lastRecord.amount);
         bank.transferGraph.addTransfer(mainAccount->accountNumber, receivingAccount->accountNumber, -lastRecord.amount);
     } else {
-        std::cout << "This transaction type cannot be undone.\n";
+        Utility::printError("This transaction type cannot be undone.");
         return;
     }
     Transaction removedRecord{};
     bank.undoStack.pop(removedRecord);
     bank.logAction("Undid " + transactionTypeToString(lastRecord.type) + " of " + Utility::formatMoney(lastRecord.amount) +
                    " on account " + String::fromInteger(lastRecord.accountNumber));
-    std::cout << "Last transaction was reversed successfully.\n";
+    Utility::printSuccess("Last transaction was reversed successfully.");
 }
 
 void TransactionModule::printTransactionTable(const DynamicArray<Transaction>& transactions) {

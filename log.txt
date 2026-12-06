@@ -95,3 +95,41 @@
 1794924112|customer:1003|Logged out
 1795366703|Yash|Logged in as Manager
 1795366705|Yash|Logged out
+1795795651|admin|Logged in as Administrator
+1795795687|admin|Changed bank rule 3
+1795795792|admin|Logged out
+1795795799|Khunais|Logged in as Teller
+1795795829|Khunais|Updated nominee of account 1001
+1795795847|Khunais|Changed own password
+1795795861|Khunais|Changed own password
+1795795876|Khunais|Logged out
+1795795907|new-customer|Requested new Current account 1004 for Harsh Gujral
+1795795914|admin|Logged in as Administrator
+1795795929|admin|Approved account 1004
+1795795934|admin|Logged out
+1795795941|customer:1004|Logged in
+1795795958|customer:1004|Logged out
+1795795965|customer:1001|Logged in
+1795795975|customer:1001|Instalment paid for loan 2
+1795795982|customer:1001|Instalment paid for loan 2
+1795795987|customer:1001|Instalment paid for loan 2
+1795795990|customer:1001|Instalment paid for loan 2
+1795795996|customer:1001|Instalment paid for loan 2
+1795795999|customer:1001|Instalment paid for loan 2
+1795796004|customer:1001|Instalment paid for loan 2
+1795796027|customer:1001|Instalment paid for loan 2
+1795796030|customer:1001|Instalment paid for loan 2
+1795796033|customer:1001|Instalment paid for loan 2
+1795796035|customer:1001|Instalment paid for loan 2
+1795796078|customer:1001|Loan request 3 of 2500000.00 for account 1001
+1795796098|customer:1001|Logged out
+1795796106|Yash|Failed login attempt
+1795796113|Yash|Logged in as Manager
+1795796130|Yash|Approved loan 3
+1795796152|Yash|Logged out
+1795797358|admin|Logged in as Administrator
+1795797375|admin|Added staff None as Manager
+1795797388|admin|Logged out
+1795797404|customer:1001|Logged in
+1795797741|admin|Logged in as Administrator
+1795797759|admin|Logged out

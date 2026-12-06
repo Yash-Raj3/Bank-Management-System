@@ -8,6 +8,36 @@ namespace Utility {
 
 class InputClosed {};
 
+enum class ConsoleColor {
+    Default,
+    BrightWhite,
+    Cyan,
+    Green,
+    Yellow,
+    Red,
+    Magenta,
+    Gray,
+    DarkCyan,
+    DarkGreen,
+    DarkYellow,
+    DarkRed
+};
+
+void clearScreen();
+void initializeConsole();
+void setColor(ConsoleColor color);
+void resetColor();
+
+int getConsoleWidth();
+int getLeftMargin(int contentWidth = 62);
+void printSpaces(int count);
+void printMargin(int contentWidth = 62);
+
+void printSuccess(const String& message);
+void printError(const String& message);
+void printWarning(const String& message);
+void printInfo(const String& message);
+
 void pauseForEnter();
 String readLine(const String& promptText);
 String readNonEmptyLine(const String& promptText);

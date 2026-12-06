@@ -1,13 +1,178 @@
 #include "Utility.h"
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
+
 #include <cmath>
+#include <cstdlib>
 #include <ctime>
 #include <iostream>
 
 namespace Utility {
 
+void clearScreen() {
+#ifdef _WIN32
+    std::system("cls");
+#else
+    std::system("clear");
+#endif
+}
+
+void initializeConsole() {
+#ifdef _WIN32
+    std::system("color 0F");
+    HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+    if (hOut != INVALID_HANDLE_VALUE) {
+        DWORD dwMode = 0;
+        if (GetConsoleMode(hOut, &dwMode)) {
+            dwMode |= 0x0004; // ENABLE_VIRTUAL_TERMINAL_PROCESSING
+            SetConsoleMode(hOut, dwMode);
+        }
+    }
+#endif
+}
+
+void setColor(ConsoleColor color) {
+#ifdef _WIN32
+    HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
+    if (hConsole == INVALID_HANDLE_VALUE) {
+        return;
+    }
+    WORD attr = FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE;
+    switch (color) {
+        case ConsoleColor::Default:
+            attr = FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE;
+            break;
+        case ConsoleColor::BrightWhite:
+            attr = FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE | FOREGROUND_INTENSITY;
+            break;
+        case ConsoleColor::Cyan:
+            attr = FOREGROUND_GREEN | FOREGROUND_BLUE | FOREGROUND_INTENSITY;
+            break;
+        case ConsoleColor::Green:
+            attr = FOREGROUND_GREEN | FOREGROUND_INTENSITY;
+            break;
+        case ConsoleColor::Yellow:
+            attr = FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_INTENSITY;
+            break;
+        case ConsoleColor::Red:
+            attr = FOREGROUND_RED | FOREGROUND_INTENSITY;
+            break;
+        case ConsoleColor::Magenta:
+            attr = FOREGROUND_RED | FOREGROUND_BLUE | FOREGROUND_INTENSITY;
+            break;
+        case ConsoleColor::Gray:
+            attr = FOREGROUND_INTENSITY;
+            break;
+        case ConsoleColor::DarkCyan:
+            attr = FOREGROUND_GREEN | FOREGROUND_BLUE;
+            break;
+        case ConsoleColor::DarkGreen:
+            attr = FOREGROUND_GREEN;
+            break;
+        case ConsoleColor::DarkYellow:
+            attr = FOREGROUND_RED | FOREGROUND_GREEN;
+            break;
+        case ConsoleColor::DarkRed:
+            attr = FOREGROUND_RED;
+            break;
+    }
+    SetConsoleTextAttribute(hConsole, attr);
+#else
+    switch (color) {
+        case ConsoleColor::Default:     std::cout << "\033[0m"; break;
+        case ConsoleColor::BrightWhite: std::cout << "\033[1;37m"; break;
+        case ConsoleColor::Cyan:        std::cout << "\033[1;36m"; break;
+        case ConsoleColor::Green:       std::cout << "\033[1;32m"; break;
+        case ConsoleColor::Yellow:      std::cout << "\033[1;33m"; break;
+        case ConsoleColor::Red:         std::cout << "\033[1;31m"; break;
+        case ConsoleColor::Magenta:     std::cout << "\033[1;35m"; break;
+        case ConsoleColor::Gray:        std::cout << "\033[90m"; break;
+        case ConsoleColor::DarkCyan:    std::cout << "\033[36m"; break;
+        case ConsoleColor::DarkGreen:   std::cout << "\033[32m"; break;
+        case ConsoleColor::DarkYellow:  std::cout << "\033[33m"; break;
+        case ConsoleColor::DarkRed:     std::cout << "\033[31m"; break;
+    }
+#endif
+}
+
+void resetColor() {
+    setColor(ConsoleColor::Default);
+}
+
+int getConsoleWidth() {
+#ifdef _WIN32
+    HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
+    if (hConsole != INVALID_HANDLE_VALUE) {
+        CONSOLE_SCREEN_BUFFER_INFO csbi;
+        if (GetConsoleScreenBufferInfo(hConsole, &csbi)) {
+            int width = csbi.srWindow.Right - csbi.srWindow.Left + 1;
+            if (width > 20) {
+                return width;
+            }
+        }
+    }
+#endif
+    return 80;
+}
+
+int getLeftMargin(int contentWidth) {
+    int consoleWidth = getConsoleWidth();
+    int margin = (consoleWidth - contentWidth) / 2;
+    return margin > 0 ? margin : 0;
+}
+
+void printSpaces(int count) {
+    for (int i = 0; i < count; ++i) {
+        std::cout << ' ';
+    }
+}
+
+void printMargin(int contentWidth) {
+    printSpaces(getLeftMargin(contentWidth));
+}
+
+void printSuccess(const String& message) {
+    printMargin(62);
+    setColor(ConsoleColor::Green);
+    std::cout << "[SUCCESS] " << message << "\n";
+    resetColor();
+}
+
+void printError(const String& message) {
+    printMargin(62);
+    setColor(ConsoleColor::Red);
+    std::cout << "[ERROR] " << message << "\n";
+    resetColor();
+}
+
+void printWarning(const String& message) {
+    printMargin(62);
+    setColor(ConsoleColor::Yellow);
+    std::cout << "[WARNING] " << message << "\n";
+    resetColor();
+}
+
+void printInfo(const String& message) {
+    printMargin(62);
+    setColor(ConsoleColor::Cyan);
+    std::cout << "[INFO] " << message << "\n";
+    resetColor();
+}
+
 void pauseForEnter() {
-    std::cout << "\nPress Enter to continue...";
+    std::cout << "\n";
+    printMargin(62);
+    setColor(ConsoleColor::Gray);
+    std::cout << "Press Enter to continue...";
+    resetColor();
     char character;
     while (std::cin.get(character)) {
         if (character == '\n') {
@@ -18,7 +183,10 @@ void pauseForEnter() {
 }
 
 String readLine(const String& promptText) {
+    printMargin(62);
+    setColor(ConsoleColor::Yellow);
     std::cout << promptText;
+    setColor(ConsoleColor::BrightWhite);
     String enteredLine;
     char character;
     bool sawAnyCharacter = false;
@@ -31,6 +199,7 @@ String readLine(const String& promptText) {
             enteredLine += character;
         }
     }
+    resetColor();
     if (!sawAnyCharacter) {
         throw InputClosed();
     }
@@ -48,7 +217,7 @@ String readNonEmptyLine(const String& promptText) {
         if (!enteredLine.isEmpty()) {
             return enteredLine;
         }
-        std::cout << "This field cannot be empty.\n";
+        printError("This field cannot be empty.");
     }
 }
 
@@ -60,7 +229,8 @@ int readIntInRange(const String& promptText, int minimumValue, int maximumValue)
             enteredNumber <= maximumValue) {
             return enteredNumber;
         }
-        std::cout << "Please enter a number between " << minimumValue << " and " << maximumValue << ".\n";
+        printError("Please enter a number between " + String::fromInteger(minimumValue) + " and " +
+                   String::fromInteger(maximumValue) + ".");
     }
 }
 
@@ -71,7 +241,7 @@ double readPositiveAmount(const String& promptText) {
         if (parseDecimal(enteredText, enteredAmount) && enteredAmount > 0 && enteredAmount <= 1000000000.0) {
             return roundToTwoDecimals(enteredAmount);
         }
-        std::cout << "Please enter a valid positive amount.\n";
+        printError("Please enter a valid positive amount.");
     }
 }
 
@@ -81,7 +251,7 @@ String readDigits(const String& promptText, int requiredLength) {
         if (enteredText.isDigitsOnly() && enteredText.length() == requiredLength) {
             return enteredText;
         }
-        std::cout << "Please enter exactly " << requiredLength << " digits.\n";
+        printError("Please enter exactly " + String::fromInteger(requiredLength) + " digits.");
     }
 }
 
@@ -94,7 +264,7 @@ bool readYesNo(const String& promptText) {
         if (answer == "n" || answer == "no") {
             return false;
         }
-        std::cout << "Please answer y or n.\n";
+        printError("Please answer y or n.");
     }
 }
 
@@ -241,13 +411,36 @@ String padLeft(const String& text, int width) {
 }
 
 void printHeader(const String& title) {
-    std::cout << "\n==================================================\n";
-    std::cout << " " << title << "\n";
-    std::cout << "==================================================\n";
+    int margin = getLeftMargin(62);
+    std::cout << "\n";
+    printSpaces(margin);
+    setColor(ConsoleColor::Cyan);
+    std::cout << "==============================================================\n";
+
+    printSpaces(margin);
+    setColor(ConsoleColor::BrightWhite);
+    int titleLen = title.length();
+    int padLeft = (62 - titleLen) / 2;
+    if (padLeft < 0) padLeft = 0;
+    int padRight = 62 - titleLen - padLeft;
+    if (padRight < 0) padRight = 0;
+    for (int i = 0; i < padLeft; ++i) std::cout << ' ';
+    std::cout << title;
+    for (int i = 0; i < padRight; ++i) std::cout << ' ';
+    std::cout << "\n";
+
+    printSpaces(margin);
+    setColor(ConsoleColor::Cyan);
+    std::cout << "==============================================================\n";
+    resetColor();
 }
 
 void printSeparator() {
-    std::cout << "--------------------------------------------------\n";
+    int margin = getLeftMargin(62);
+    printSpaces(margin);
+    setColor(ConsoleColor::Cyan);
+    std::cout << "--------------------------------------------------------------\n";
+    resetColor();
 }
 
 }

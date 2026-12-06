@@ -102,20 +102,37 @@ void MenuModule::runMenu(const String& title, const MenuEntry* firstEntries, int
                          int secondCount, Account* customerAccount) {
     int totalCount = firstCount + secondCount;
     while (!forceLogout) {
+        Utility::clearScreen();
+        std::cout << "\n";
         Utility::printHeader(title);
+        int margin = Utility::getLeftMargin(62);
         for (int index = 0; index < totalCount; ++index) {
             const MenuEntry& entry = index < firstCount ? firstEntries[index] : secondEntries[index - firstCount];
-            std::cout << index + 1 << ". " << entry.label << "\n";
+            Utility::printSpaces(margin);
+            Utility::setColor(Utility::ConsoleColor::Cyan);
+            std::cout << "  [" << (index + 1) << "] ";
+            Utility::setColor(Utility::ConsoleColor::BrightWhite);
+            std::cout << entry.label << "\n";
         }
-        std::cout << "0. Logout\n";
+        Utility::printSeparator();
+        Utility::printSpaces(margin);
+        Utility::setColor(Utility::ConsoleColor::Red);
+        std::cout << "  [0] ";
+        Utility::setColor(Utility::ConsoleColor::BrightWhite);
+        std::cout << "Logout\n";
+        Utility::resetColor();
+        Utility::printSeparator();
+
         int choice = Utility::readIntInRange("Choose an option: ", 0, totalCount);
         if (choice == 0) {
             return;
         }
+        Utility::clearScreen();
+        std::cout << "\n";
         const MenuEntry& chosenEntry = choice <= firstCount ? firstEntries[choice - 1] : secondEntries[choice - 1 - firstCount];
         performAction(chosenEntry.action, customerAccount);
         if (!FileManager::saveAll(bank)) {
-            std::cout << "Warning: data files could not be saved. Check the folder permissions.\n";
+            Utility::printWarning("Warning: data files could not be saved. Check the folder permissions.");
         }
         Utility::pauseForEnter();
     }
@@ -192,10 +209,47 @@ void MenuModule::performAction(MenuAction action, Account* customerAccount) {
 
 void MenuModule::run() {
     while (true) {
-        Utility::printHeader("         BANK MANAGEMENT SYSTEM           ");
-        std::cout << "FAST NUCES PROJECT BY YASH RAJ AND KHUNAIS BAIG\n";
+        Utility::clearScreen();
+        std::cout << "\n\n";
+        Utility::printHeader("FAST NUCES BANK MANAGEMENT SYSTEM");
+        
+        int margin = Utility::getLeftMargin(62);
+        Utility::printSpaces(margin);
+        Utility::setColor(Utility::ConsoleColor::Yellow);
+        String subtitle = "PROJECT BY YASH RAJ (25K-0878) & KHUNAIS BAIG (25K-0508)";
+        int subPad = (62 - subtitle.length()) / 2;
+        if (subPad < 0) subPad = 0;
+        for (int i = 0; i < subPad; ++i) std::cout << ' ';
+        std::cout << subtitle << "\n";
+        Utility::resetColor();
         Utility::printSeparator();
-        std::cout << "1. Staff login\n2. Customer login\n3. Open a new account\n0. Exit\n";
+        
+        Utility::printSpaces(margin);
+        Utility::setColor(Utility::ConsoleColor::Cyan);
+        std::cout << "  [1] ";
+        Utility::setColor(Utility::ConsoleColor::BrightWhite);
+        std::cout << "Staff login\n";
+
+        Utility::printSpaces(margin);
+        Utility::setColor(Utility::ConsoleColor::Cyan);
+        std::cout << "  [2] ";
+        Utility::setColor(Utility::ConsoleColor::BrightWhite);
+        std::cout << "Customer login\n";
+
+        Utility::printSpaces(margin);
+        Utility::setColor(Utility::ConsoleColor::Cyan);
+        std::cout << "  [3] ";
+        Utility::setColor(Utility::ConsoleColor::BrightWhite);
+        std::cout << "Open a new account\n";
+
+        Utility::printSpaces(margin);
+        Utility::setColor(Utility::ConsoleColor::Red);
+        std::cout << "  [0] ";
+        Utility::setColor(Utility::ConsoleColor::BrightWhite);
+        std::cout << "Exit\n";
+        Utility::resetColor();
+        Utility::printSeparator();
+
         int choice = Utility::readIntInRange("Choose an option: ", 0, 3);
         if (choice == 0) {
             return;
@@ -208,14 +262,16 @@ void MenuModule::run() {
             handleNewAccountRequest();
         }
         if (!FileManager::saveAll(bank)) {
-            std::cout << "Warning: data files could not be saved. Check the folder permissions.\n";
+            Utility::printWarning("Warning: data files could not be saved. Check the folder permissions.");
         }
     }
 }
 
 void MenuModule::handleStaffLogin() {
+    Utility::clearScreen();
     User* user = loginModule.loginStaff();
     if (user == nullptr) {
+        Utility::pauseForEnter();
         return;
     }
     String userId = user->userId;
@@ -236,14 +292,18 @@ void MenuModule::handleStaffLogin() {
 }
 
 void MenuModule::handleNewAccountRequest() {
+    Utility::clearScreen();
     bank.currentActorName = "new-customer";
     accountModule.createAccountRequest();
     bank.currentActorName = "system";
+    Utility::pauseForEnter();
 }
 
 void MenuModule::handleCustomerLogin() {
+    Utility::clearScreen();
     Account* customerAccount = loginModule.loginCustomer();
     if (customerAccount == nullptr) {
+        Utility::pauseForEnter();
         return;
     }
     bank.currentActorName = "customer:" + String::fromInteger(customerAccount->accountNumber);

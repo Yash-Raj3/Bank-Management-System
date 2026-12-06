@@ -49,18 +49,28 @@ Account* AccountModule::promptForAccount() {
 
 void AccountModule::showAccountDetails(const Account& account) const {
     Utility::printHeader("ACCOUNT " + String::fromInteger(account.accountNumber));
-    std::cout << "Holder name   : " << account.holderName << "\n";
-    std::cout << "CNIC          : " << account.cnic << "\n";
-    std::cout << "Account type  : " << accountTypeToString(account.accountType) << "\n";
-    std::cout << "Tier / Level  : " << accountLevelToString(account.level) << "\n";
+    int margin = Utility::getLeftMargin(62);
+    auto printRow = [&](const char* label, const String& val) {
+        Utility::printSpaces(margin);
+        Utility::setColor(Utility::ConsoleColor::Cyan);
+        std::cout << "  " << Utility::padRight(label, 16) << ": ";
+        Utility::setColor(Utility::ConsoleColor::BrightWhite);
+        std::cout << val << "\n";
+        Utility::resetColor();
+    };
+    printRow("Holder name", account.holderName);
+    printRow("CNIC", account.cnic);
+    printRow("Account type", accountTypeToString(account.accountType));
+    printRow("Tier / Level", accountLevelToString(account.level));
     if (account.requestedLevel > account.level) {
-        std::cout << "Pending Tier  : " << accountLevelToString(account.requestedLevel) << " (Upgrade Requested)\n";
+        printRow("Pending Tier", accountLevelToString(account.requestedLevel) + " (Upgrade Requested)");
     }
-    std::cout << "Daily limit   : " << Utility::formatMoney(account.getDailyLimit(bank.rules)) << "\n";
-    std::cout << "Status        : " << accountStatusToString(account.status) << "\n";
-    std::cout << "Balance       : " << Utility::formatMoney(account.balance) << "\n";
-    std::cout << "Nominee       : " << describeNominee(account) << "\n";
-    std::cout << "Last activity : " << Utility::formatTimestamp(account.lastActivityTimestamp) << "\n";
+    printRow("Daily limit", Utility::formatMoney(account.getDailyLimit(bank.rules)));
+    printRow("Status", accountStatusToString(account.status));
+    printRow("Balance", Utility::formatMoney(account.balance));
+    printRow("Nominee", describeNominee(account));
+    printRow("Last activity", Utility::formatTimestamp(account.lastActivityTimestamp));
+    Utility::printSeparator();
 }
 
 void AccountModule::printAccountTable(const DynamicArray<Account*>& accounts) const {
@@ -139,8 +149,8 @@ void AccountModule::createAccountRequest() {
     bank.approvalQueue.enqueue(newAccount->accountNumber);
     bank.logAction("Requested new " + accountTypeToString(accountType) + " account " +
                    String::fromInteger(newAccount->accountNumber) + " for " + holderName);
-    std::cout << "Account request created. Account number: " << newAccount->accountNumber
-              << ". It will be active after administrator approval.\n";
+    Utility::printSuccess("Account request created! Assigned Account Number: " + String::fromInteger(newAccount->accountNumber));
+    Utility::printInfo("Your account is currently pending and will be active once approved by an administrator.");
 }
 
 void AccountModule::searchAccount() {
@@ -201,31 +211,31 @@ void AccountModule::updateAccountDetails(Account& account) {
         account.cnic = Utility::readDigits("New CNIC (13 digits): ", 13);
     }
     bank.logAction("Updated details of account " + String::fromInteger(account.accountNumber));
-    std::cout << "Account details updated.\n";
+    Utility::printSuccess("Account details updated successfully.");
 }
 
 void AccountModule::closeAccount(Account& account) {
     if (account.status != AccountStatus::Active) {
-        std::cout << "Only an active account can be closed. Current status: " << accountStatusToString(account.status) << ".\n";
+        Utility::printError("Only an active account can be closed. Current status: " + accountStatusToString(account.status) + ".");
         return;
     }
     for (int index = 0; index < bank.loans.size(); ++index) {
         const Loan& loan = bank.loans[index];
         if (loan.accountNumber == account.accountNumber &&
             (loan.status == LoanStatus::Approved || loan.status == LoanStatus::Pending)) {
-            std::cout << "This account has an unfinished loan and cannot be closed.\n";
+            Utility::printError("This account has an unfinished loan and cannot be closed.");
             return;
         }
     }
     std::cout << "Remaining balance to be paid out: " << Utility::formatMoney(account.balance) << "\n";
     if (!Utility::readYesNo("Close account " + String::fromInteger(account.accountNumber) + "?")) {
-        std::cout << "Closing cancelled.\n";
+        Utility::printWarning("Closing cancelled.");
         return;
     }
     transactions.payOutFullBalance(account);
     account.status = AccountStatus::Closed;
     bank.logAction("Closed account " + String::fromInteger(account.accountNumber));
-    std::cout << "Account closed.\n";
+    Utility::printSuccess("Account closed.");
 }
 
 void AccountModule::checkBalance(const Account& account) const {

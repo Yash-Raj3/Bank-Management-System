@@ -12,11 +12,11 @@ User* LoginModule::loginStaff() {
     String password = Utility::readLine("Password: ");
     User* user = bank.userTable.find(userId);
     if (user == nullptr) {
-        std::cout << "Invalid user ID or password.\n";
+        Utility::printError("Invalid user ID or password.");
         return nullptr;
     }
     if (user->isLocked) {
-        std::cout << "This user is locked. Ask an administrator to reset the password.\n";
+        Utility::printError("This user is locked. Ask an administrator to reset the password.");
         return nullptr;
     }
     if (user->passwordHash != Utility::hashSecret(password)) {
@@ -25,13 +25,14 @@ User* LoginModule::loginStaff() {
         if (user->role != UserRole::Administrator && user->failedLoginAttempts >= MAXIMUM_PIN_ATTEMPTS) {
             user->isLocked = true;
             bank.auditLog.record(userId, "User locked after too many wrong passwords");
-            std::cout << "Too many wrong attempts. This user is now locked.\n";
+            Utility::printError("Too many wrong attempts. This user is now locked.");
         } else {
-            std::cout << "Invalid user ID or password.\n";
+            Utility::printError("Invalid user ID or password.");
         }
         return nullptr;
     }
     user->failedLoginAttempts = 0;
+    Utility::printSuccess("Welcome, " + userId + "!");
     return user;
 }
 
@@ -41,21 +42,21 @@ Account* LoginModule::loginCustomer() {
     String enteredPin = Utility::readLine("PIN: ");
     Account* account = bank.findAccount(accountNumber);
     if (account == nullptr) {
-        std::cout << "Invalid account number or PIN.\n";
+        Utility::printError("Invalid account number or PIN.");
         return nullptr;
     }
     switch (account->status) {
         case AccountStatus::Pending:
-            std::cout << "This account is still waiting for administrator approval.\n";
+            Utility::printWarning("This account is still waiting for administrator approval.");
             return nullptr;
         case AccountStatus::Frozen:
-            std::cout << "This account is frozen. Please contact the bank.\n";
+            Utility::printError("This account is frozen. Please contact the bank.");
             return nullptr;
         case AccountStatus::Locked:
-            std::cout << "This account is locked after wrong PIN attempts. Please contact the bank.\n";
+            Utility::printError("This account is locked after wrong PIN attempts. Please contact the bank.");
             return nullptr;
         case AccountStatus::Closed:
-            std::cout << "This account has been closed.\n";
+            Utility::printError("This account has been closed.");
             return nullptr;
         case AccountStatus::Active:
             break;
@@ -67,10 +68,10 @@ Account* LoginModule::loginCustomer() {
         if (account->failedPinAttempts >= MAXIMUM_PIN_ATTEMPTS) {
             account->status = AccountStatus::Locked;
             bank.auditLog.record(actorName, "Account locked after too many wrong PINs");
-            std::cout << "Too many wrong attempts. The account is now locked.\n";
+            Utility::printError("Too many wrong attempts. The account is now locked.");
         } else {
-            std::cout << "Invalid account number or PIN. Attempts left: "
-                      << MAXIMUM_PIN_ATTEMPTS - account->failedPinAttempts << "\n";
+            Utility::printError("Invalid account number or PIN. Attempts left: " +
+                               String::fromInteger(MAXIMUM_PIN_ATTEMPTS - account->failedPinAttempts));
         }
         return nullptr;
     }
